@@ -58,43 +58,62 @@ app.add_middleware(
 # --------------------
 # POST SESSION (CREATE WORKOUT)
 # --------------------
-@app.post("/sessions")
-def create_session(session: SessionCreate, db: DBSession = Depends(get_db)):
+@app.post("/sessions/start")
+def start_session(db: DBSession = Depends(get_db)):
 
     new_session = WorkoutSession(
         date=date.today().isoformat(),
-        is_completed=True
+        is_completed=False
     )
 
     db.add(new_session)
     db.commit()
     db.refresh(new_session)
 
-    for ex in session.exercises:
+    return {
+        "session_id": new_session.id
+    }
 
-        new_exercise = Exercise(
-            name=ex.name,
-            session_id=new_session.id
+@app.post("/sessions/{session_id}/exercises")
+def add_exercise(
+    session_id: int,
+    exercise: ExerciseCreate,
+    db: DBSession = Depends(get_db)
+):
+
+    new_exercise = Exercise(
+        name=exercise.name,
+        session_id=session_id
+    )
+
+    db.add(new_exercise)
+    db.commit()
+    db.refresh(new_exercise)
+
+    for s in exercise.sets:
+        new_set = Set(
+            reps=s.reps,
+            exercise_id=new_exercise.id
         )
-
-        db.add(new_exercise)
-        db.commit()
-        db.refresh(new_exercise)
-
-        for s in ex.sets:
-
-            new_set = Set(
-                reps=s.reps,
-                exercise_id=new_exercise.id
-            )
-
-            db.add(new_set)
+        db.add(new_set)
 
     db.commit()
 
     return {
-        "message": "Session created",
-        "session_id": new_session.id
+        "message": "Exercise added",
+        "exercise_id": new_exercise.id
+    }
+
+@app.post("/sessions/{session_id}/finish")
+def finish_session(session_id: int, db: DBSession = Depends(get_db)):
+
+    session = db.query(WorkoutSession).get(session_id)
+    session.is_completed = True
+
+    db.commit()
+
+    return {
+        "message": "Session completed"
     }
 
 
