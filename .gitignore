@@ -1,0 +1,17 @@
+# Python
+backend/venv/
+backend/__pycache__/
+*.pyc
+
+# Database
+*.db
+
+# React
+frontend/node_modules/
+
+# Environment variables
+.env
+
+# OS/editor files
+.DS_Store
+Thumbs.db
